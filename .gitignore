@@ -1,0 +1,14 @@
+# Secretos
+.env
+
+# Datos generados por los contenedores
+images/
+uploads/
+logs/
+data-node/
+meili_data*/
+
+# Modelos descargados (pesan GB, se bajan con scripts/descargar-modelo.sh)
+modelos/
+*.gguf
+*.safetensors
