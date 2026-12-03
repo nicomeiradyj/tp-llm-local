@@ -1,6 +1,8 @@
 # TP Sistemas Operativos y Redes — LibreChat + modelo local
 #
 # Fase 1 (actual): LibreChat + MongoDB + Ollama (qwen3.5:2b en CPU)
+#   Ollama puede correr en Windows (recomendado, mucho más rápido) o en Docker
+#   dentro de la VM con:  docker compose --profile ollama-docker up -d
 # Fase 2: rag-api + pgvector + bge-m3 (bloque comentado abajo)
 # Fase 3: red (modo puente + hotspot del celular)
 #
@@ -17,7 +19,6 @@ services:
       - "${PORT:-3080}:${PORT:-3080}"
     depends_on:
       - mongodb
-      - ollama
     environment:
       - HOST=0.0.0.0
       - MONGO_URI=mongodb://mongodb:27017/LibreChat
@@ -46,9 +47,12 @@ services:
     volumes:
       - mongo-data:/data/db
 
+  # Opcional: solo arranca con --profile ollama-docker.
+  # Por defecto usamos Ollama instalado en Windows (ver docs/ollama-windows.md).
   ollama:
     container_name: ollama
     image: docker.io/ollama/ollama:0.40.17
+    profiles: ["ollama-docker"]
     restart: unless-stopped
     environment:
       - OLLAMA_NUM_PARALLEL=1          # una petición a la vez
