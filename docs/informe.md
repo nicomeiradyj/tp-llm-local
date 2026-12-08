@@ -441,12 +441,30 @@ primera palabra (a ~7 tokens/s).
 
 ### 7.3. Consumo de recursos
 
-| Proceso | RAM | CPU |
-|---|---|---|
-| librechat (VM) | ~430 MB en reposo | **⚠️ COMPLETAR** |
-| chat-mongodb (VM) | ~150 MB en reposo | **⚠️ COMPLETAR** |
-| Ollama + qwen3.5:2b (Windows) | **⚠️ COMPLETAR** | **⚠️ COMPLETAR** |
-| rag_api + vectordb (VM) | **⚠️ COMPLETAR** | **⚠️ COMPLETAR** |
+Consumo medido con `docker stats` en la VM, con el sistema en reposo:
+
+| Proceso | RAM |
+|---|---|
+| librechat (VM) | ~430 MB |
+| chat-mongodb (VM) | ~150 MB |
+| rag_api + vectordb (VM) | **⚠️ COMPLETAR** |
+
+**El host y la VM compiten por el mismo hardware.** Ollama en Windows usa el 0 %
+de CPU en reposo, pero mientras genera una respuesta ocupa prácticamente todos
+los núcleos del procesador. Al enviar dos preguntas a la vez y abrir además el
+navegador y `docker stats` dentro de la VM, la VM dejó de responder y hubo que
+apagarla a la fuerza. Aunque VirtualBox le asigna 6 CPUs virtuales, esas CPUs son
+los mismos núcleos físicos que está usando Ollama, y la VM tenía además poca RAM
+(3,8 GB) con el navegador abierto.
+
+Para la demostración se decidió:
+
+- Usar como clientes los **celulares y otras computadoras**, no el navegador
+  dentro de la VM (Firefox/Chrome consumen mucha RAM).
+- No abrir programas pesados en la VM mientras el modelo responde.
+- En un despliegue real, el modelo y la aplicación deberían estar en máquinas
+  separadas, o limitar los hilos de Ollama para reservar núcleos al resto del
+  sistema.
 
 ---
 
@@ -467,6 +485,7 @@ primera palabra (a ~7 tokens/s).
 | 11 | Safari advierte "conexión no privada" | LibreChat se sirve por HTTP, sin TLS | Aceptar la advertencia; HTTPS queda como mejora |
 | 12 | En iPhone no se puede cortar internet sin apagar el hotspot | iOS desactiva el hotspot sin datos móviles | Probar por separado: VM sin ruta por defecto (`ip route del default`) y Ollama en Windows con el Wi-Fi desactivado |
 | 13 | Error `[schedules]` al arrancar LibreChat | LibreChat no podía confirmar que hay una sola instancia | `SCHEDULES_SINGLE_PROCESS=true` en el `.env` |
+| 14 | La VM se colgó con dos preguntas simultáneas | Ollama en Windows ocupa todos los núcleos que también usa la VM, y la VM tenía poca RAM con el navegador abierto | Usar celulares y otras PCs como clientes, no el navegador de la VM |
 
 ---
 
