@@ -58,7 +58,7 @@ Como estimación, un modelo de 2.000 millones de parámetros ocupa:
 
 | Elemento | Detalle |
 |---|---|
-| Hardware (PC de Meira, usada en las pruebas) | AMD Ryzen 7 5700U (8 núcleos), gráficos integrados Radeon, sin GPU dedicada |
+| Hardware (máquina de Meira) | AMD Ryzen 7 5700U (8 núcleos), gráficos integrados Radeon, sin GPU dedicada |
 | Virtualización | Oracle VirtualBox |
 | Sistema operativo de la VM | Lubuntu (Ubuntu 26.04.1 LTS) |
 | Recursos de la VM | 6 CPUs virtuales, 3,8 GB de RAM, 60 GB de disco, 4 GB de swap |
@@ -66,22 +66,8 @@ Como estimación, un modelo de 2.000 millones de parámetros ocupa:
 | Contenedores | Docker 29.1.3 + Docker Compose 2.40.3 |
 | Control de versiones | Git + GitHub (repositorio privado compartido) |
 
-### 2.1. PC de la exposición
-
-Para la exposición se usará **otra PC, con más memoria RAM**, que la usada en las
-pruebas de la sección 7.
-
-| Elemento | Detalle |
-|---|---|
-| Procesador | **⚠️ COMPLETAR** |
-| RAM | **⚠️ COMPLETAR** |
-| GPU | **⚠️ COMPLETAR** |
-| Sistema operativo del host | **⚠️ COMPLETAR** |
-| Recursos asignados a la VM (CPUs, RAM, disco) | **⚠️ COMPLETAR** |
-| Versión de Ollama | **⚠️ COMPLETAR** |
-
-**⚠️ COMPLETAR:** hardware de las máquinas de Camaño y Bossi, si se usaron para
-alguna prueba.
+**⚠️ COMPLETAR:** hardware y recursos de las máquinas de Camaño y Bossi (CPU, RAM,
+si tienen GPU NVIDIA).
 
 ---
 
@@ -375,15 +361,6 @@ con y sin el documento, tiempo de indexación y captura.
 
 ## 7. Pruebas y mediciones
 
-> **Todas las pruebas de esta sección se hicieron en la PC de Meira** (Ryzen 7
-> 5700U sin GPU dedicada, VM con 3,8 GB de RAM; ver sección 2). Es la máquina con
-> menos recursos del grupo, así que los tiempos y los problemas de memoria
-> reflejan el peor caso. En la exposición se usará otra PC con más RAM (sección
-> 2.1), donde se esperan respuestas más rápidas y sin cuelgues.
->
-> **⚠️ COMPLETAR (opcional):** repetir la prueba de velocidad en la PC de la
-> exposición y agregar los resultados para comparar.
-
 ### 7.1. Velocidad del modelo
 
 Mediciones en la máquina de Meira (Ryzen 7 5700U, sin GPU), modelo `qwen3.5:2b`:
@@ -421,73 +398,27 @@ hacía un segundo pedido al modelo por cada conversación nueva.
 
 | Prueba | Resultado | Tiempo |
 |---|---|---|
-| Acceso a LibreChat desde un celular (iPhone, Safari) conectado al hotspot: registro de usuario y pregunta *"¿Qué es un sistema operativo?"* | ✅ Funcionó: se creó la cuenta y respondió correctamente | ~1 min 30 s (respuesta completa) |
-| Funcionamiento sin internet (ver detalle abajo) | ✅ LibreChat respondió desde otro dispositivo con la VM sin ruta a internet; Ollama respondió en Windows con el Wi-Fi desactivado | ~1 min (LibreChat) |
-| 2 usuarios (Chrome en Windows y navegador de la VM) envían *"Explicá qué es un sistema operativo en 3 oraciones"* al mismo tiempo | ✅ Ambos respondieron; empezaron a escribir casi a la vez y terminaron con poca diferencia (primero Chrome) | Primera palabra: 20–30 s en ambos · Respuesta completa: ~1 min 20 s |
+| Acceso a LibreChat desde un celular conectado al hotspot | **⚠️ COMPLETAR** | |
+| Funcionamiento sin internet | **⚠️ COMPLETAR** | |
+| 3 usuarios preguntando al mismo tiempo | **⚠️ COMPLETAR** | __ s / __ s / __ s |
 
-**Cómo se probó sin internet.** El hotspot era de un iPhone, que apaga el hotspot
-si se desactivan los datos móviles, así que se verificaron las dos partes por
-separado:
+**⚠️ COMPLETAR:** describir cómo se cortó internet (datos del hotspot o
+`ip route del default` en la VM y `route delete 0.0.0.0` en Windows) y el
+resultado del `ping 8.8.8.8`.
 
-1. **VM (LibreChat + MongoDB):** se borró la ruta por defecto, que es la "puerta
-   de salida" hacia internet, dejando solo la ruta a la red local:
-   ```bash
-   sudo ip route del default      # ping 8.8.8.8 -> "Network is unreachable"
-   ```
-   La VM siguió comunicándose con Windows y con los dispositivos del hotspot
-   (la ruta `172.20.10.0/28` sigue activa) y LibreChat respondió normalmente.
-   Luego se restauró con `sudo ip route add default via 172.20.10.1 dev enp0s3`.
-2. **Windows (Ollama):** con el Wi-Fi desactivado, sin ninguna conexión de red,
-   `ollama run qwen3.5:2b --think=false "Decí hola"` respondió correctamente.
-   El modelo está guardado en el disco y se ejecuta completo en el procesador.
-
-Esto muestra que ningún componente del sistema necesita internet para funcionar:
-internet solo hace falta una vez, para descargar las imágenes de Docker y los
-modelos.
-
-**Concurrencia.** Se esperaba que los pedidos se encolaran (uno responde y el otro
-espera), como pasa con `OLLAMA_NUM_PARALLEL=1`. Pero esa variable solo estaba
-configurada en la versión de Ollama en Docker: el Ollama instalado en Windows usa
-su configuración por defecto y **atendió los dos pedidos en paralelo**. Ambos
-usuarios vieron aparecer la respuesta casi al mismo tiempo, y cada respuesta tardó
-más que con un solo usuario (~1 min 20 s contra ~1 min), porque los dos pedidos se
-reparten los núcleos del procesador. Con más usuarios simultáneos, el tiempo de
-cada uno seguiría creciendo: esa es la principal limitación de correr el modelo
-en CPU.
-
-**Tiempo hasta la primera palabra.** Desde LibreChat, la respuesta empieza a
-aparecer recién a los 20–30 s, mientras que con `ollama run` es casi inmediata.
-La diferencia es el *prompt*: LibreChat no envía solo la pregunta, sino también
-instrucciones de sistema y el historial de la conversación. El modelo primero
-tiene que leer todo ese texto (a ~40 tokens/s en esta CPU) antes de generar la
-primera palabra (a ~7 tokens/s).
+**Concurrencia:** como Ollama está configurado para atender un pedido por vez
+(`OLLAMA_NUM_PARALLEL=1`) y corre en CPU, cuando varios usuarios preguntan a la
+vez los pedidos se encolan: el primero responde normalmente y los demás esperan.
+**⚠️ COMPLETAR:** confirmar con los tiempos medidos.
 
 ### 7.3. Consumo de recursos
 
-Consumo medido con `docker stats` en la VM, con el sistema en reposo:
-
-| Proceso | RAM |
-|---|---|
-| librechat (VM) | ~430 MB |
-| chat-mongodb (VM) | ~150 MB |
-| rag_api + vectordb (VM) | **⚠️ COMPLETAR** |
-
-**El host y la VM compiten por el mismo hardware.** Ollama en Windows usa el 0 %
-de CPU en reposo, pero mientras genera una respuesta ocupa prácticamente todos
-los núcleos del procesador. Al enviar dos preguntas a la vez y abrir además el
-navegador y `docker stats` dentro de la VM, la VM de la PC de pruebas (3,8 GB de
-RAM) dejó de responder y hubo que apagarla a la fuerza. Aunque VirtualBox le asigna 6 CPUs virtuales, esas CPUs son
-los mismos núcleos físicos que está usando Ollama, y la VM tenía además poca RAM
-(3,8 GB) con el navegador abierto.
-
-Para la demostración se decidió:
-
-- Usar como clientes los **celulares y otras computadoras**, no el navegador
-  dentro de la VM (Firefox/Chrome consumen mucha RAM).
-- No abrir programas pesados en la VM mientras el modelo responde.
-- En un despliegue real, el modelo y la aplicación deberían estar en máquinas
-  separadas, o limitar los hilos de Ollama para reservar núcleos al resto del
-  sistema.
+| Proceso | RAM | CPU |
+|---|---|---|
+| librechat (VM) | ~430 MB en reposo | **⚠️ COMPLETAR** |
+| chat-mongodb (VM) | ~150 MB en reposo | **⚠️ COMPLETAR** |
+| Ollama + qwen3.5:2b (Windows) | **⚠️ COMPLETAR** | **⚠️ COMPLETAR** |
+| rag_api + vectordb (VM) | **⚠️ COMPLETAR** | **⚠️ COMPLETAR** |
 
 ---
 
@@ -506,9 +437,8 @@ Para la demostración se decidió:
 | 9 | Error 500 de Ollama en la PC de Camaño | Ollama intentaba usar la GPU NVIDIA y fallaba | **⚠️ COMPLETAR:** cómo se resolvió |
 | 10 | Al cambiar de red, LibreChat dejó de responder (la página quedaba cargando) | Reiniciar la red con NetworkManager le quitó la IP a la interfaz bridge de Docker | Recrear la red: `docker compose down && docker compose up -d` |
 | 11 | Safari advierte "conexión no privada" | LibreChat se sirve por HTTP, sin TLS | Aceptar la advertencia; HTTPS queda como mejora |
-| 12 | En iPhone no se puede cortar internet sin apagar el hotspot | iOS desactiva el hotspot sin datos móviles | Probar por separado: VM sin ruta por defecto (`ip route del default`) y Ollama en Windows con el Wi-Fi desactivado |
+| 12 | En iPhone no se puede cortar internet sin apagar el hotspot | iOS desactiva el hotspot sin datos móviles | **⚠️ COMPLETAR:** cómo se hizo la prueba sin internet |
 | 13 | Error `[schedules]` al arrancar LibreChat | LibreChat no podía confirmar que hay una sola instancia | `SCHEDULES_SINGLE_PROCESS=true` en el `.env` |
-| 14 | La VM se colgó con dos preguntas simultáneas | Ollama en Windows ocupa todos los núcleos que también usa la VM, y la VM tenía poca RAM con el navegador abierto | Usar celulares y otras PCs como clientes, no el navegador de la VM |
 
 ---
 
@@ -543,8 +473,8 @@ Para la demostración se decidió:
 - **Docker Compose** permitió que tres integrantes con máquinas distintas tengan
   el mismo sistema funcionando, y que los servicios se comuniquen por nombre en una
   red interna aislada, exponiendo hacia afuera solo el puerto necesario.
-- La principal limitación es la **concurrencia**: en CPU, varios usuarios a la vez
-  se reparten el mismo procesador y cada respuesta tarda más. Para un uso real en un aula, con muchos alumnos, haría falta una
+- La principal limitación es la **concurrencia**: en CPU el modelo atiende de a un
+  usuario por vez. Para un uso real en un aula, con muchos alumnos, haría falta una
   GPU, y ahí sí tendría sentido volver a vLLM, que está diseñado para atender muchos
   pedidos en paralelo.
 
