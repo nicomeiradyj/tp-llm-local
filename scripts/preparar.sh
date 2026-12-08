@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [[ -f .env ]]; then
-  echo ".env ya existe, no lo toco."
+  echo ".env ya existente"
 else
   cp .env.example .env
   sed -i \
