@@ -96,3 +96,4 @@ docker compose down               # borrar los contenedores (los datos quedan en
 | Respuestas cortas tardaban ~75 s | Modo "thinking" de Qwen | `reasoning_effort: 'none'` en `librechat.yaml` (~3 s) |
 | Cada uno tiene otra IP de Windows | La IP estaba fija en `librechat.yaml` | Variable `OLLAMA_URL` en el `.env` de cada uno |
 | LibreChat tarda minutos en arrancar | Contenedores arrancando solos con la VM, RAM llena | `docker compose stop` al terminar |
+| Al cambiar de red, LibreChat queda cargando | NetworkManager le quita la IP al bridge de Docker | `docker compose down && docker compose up -d` |
