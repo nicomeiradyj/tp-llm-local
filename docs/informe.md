@@ -398,7 +398,7 @@ hacía un segundo pedido al modelo por cada conversación nueva.
 
 | Prueba | Resultado | Tiempo |
 |---|---|---|
-| Acceso a LibreChat desde un celular conectado al hotspot | **⚠️ COMPLETAR** | |
+| Acceso a LibreChat desde un celular (iPhone, Safari) conectado al hotspot: registro de usuario y pregunta *"¿Qué es un sistema operativo?"* | ✅ Funcionó: se creó la cuenta y respondió correctamente | ~1 min 30 s (respuesta completa) |
 | Funcionamiento sin internet | **⚠️ COMPLETAR** | |
 | 3 usuarios preguntando al mismo tiempo | **⚠️ COMPLETAR** | __ s / __ s / __ s |
 
