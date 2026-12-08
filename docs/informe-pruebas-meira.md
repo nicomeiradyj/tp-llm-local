@@ -555,14 +555,31 @@ y del RAG.
 
 ## Anexo A: capturas
 
-**⚠️ COMPLETAR:** agregar en `docs/capturas/` y enlazar acá:
+**Figura 1.** LibreChat respondiendo con el modelo local `qwen3.5:2b`.
 
-1. LibreChat respondiendo en el navegador de la VM.
-2. LibreChat desde un celular conectado al hotspot.
-3. `ping 8.8.8.8` fallando y el chat funcionando (prueba sin internet).
-4. `docker stats` en la VM y el Administrador de tareas de Windows con Ollama.
-5. RAG: documento subido y respuesta usando su contenido.
-6. `ipconfig` (Windows) y `hostname -I` (VM) en la red del hotspot.
+![LibreChat respondiendo](capturas/01-librechat-respuesta.png)
+
+**Figura 2.** Advertencia de Safari (iPhone) al entrar por HTTP a una IP de la red
+local: el sitio no tiene HTTPS y la Retransmisión privada de iCloud no puede
+enrutar direcciones locales (ver sección 5.7).
+
+![Advertencia de Safari](capturas/01-safari-advertencia-http.png)
+
+**Figura 3.** Primer intento de cortar internet en Windows: `route delete 0.0.0.0`
+responde "Correcto", pero el ping a 8.8.8.8 sigue funcionando y `Get-NetRoute`
+muestra que la ruta por defecto hacia el hotspot (`172.20.10.1`) sigue activa.
+Por eso la prueba sin internet de Windows se hizo desactivando el Wi-Fi.
+
+![Ruta por defecto en Windows](capturas/02-windows-ruta-no-se-borra.png)
+
+**Figura 4.** Ollama respondiendo en Windows con el Wi-Fi desactivado (ícono de
+"sin conexión" en la barra de tareas): el modelo funciona sin internet.
+
+![Ollama sin internet](capturas/02-ollama-sin-internet.png)
+
+**⚠️ COMPLETAR (opcional):** LibreChat desde el celular con la IP de la VM en la
+barra de dirección, `ping` fallando en la VM, `docker stats`, y el RAG con un
+documento.
 
 ## Anexo B: puesta en marcha
 
