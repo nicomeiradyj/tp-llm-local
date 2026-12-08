@@ -1,23 +1,15 @@
-# Configuración de LibreChat
-# Referencia: https://www.librechat.ai/docs/configuration/librechat_yaml
 version: 1.3.19
 cache: true
 
 endpoints:
   custom:
-    # Ollama (usa llama.cpp por dentro: modelos cuantizados GGUF en CPU).
-    # La URL sale de OLLAMA_URL en el .env de cada uno:
-    #   - Ollama en Windows (recomendado): http://<IP-de-Windows>:11434/v1/
-    #   - Ollama en Docker dentro de la VM: http://ollama:11434/v1/
     - name: 'Ollama'
-      apiKey: 'ollama'               # Ollama no valida la clave, pero el campo es obligatorio
+      apiKey: 'ollama'
       baseURL: '${OLLAMA_URL}'
       models:
         default: ['qwen3.5:2b']
-        fetch: true                  # lista los modelos que tenga descargados Ollama
-      # Sin título automático: evita un segundo pedido al modelo por cada conversación
+        fetch: true
       titleConvo: false
-      # Desactiva el modo "thinking" de Qwen: un "hola" pasa de ~75 s a ~3 s
       addParams:
         reasoning_effort: 'none'
       modelDisplayLabel: 'Modelo local'
