@@ -400,7 +400,7 @@ hacía un segundo pedido al modelo por cada conversación nueva.
 |---|---|---|
 | Acceso a LibreChat desde un celular (iPhone, Safari) conectado al hotspot: registro de usuario y pregunta *"¿Qué es un sistema operativo?"* | ✅ Funcionó: se creó la cuenta y respondió correctamente | ~1 min 30 s (respuesta completa) |
 | Funcionamiento sin internet (ver detalle abajo) | ✅ LibreChat respondió desde otro dispositivo con la VM sin ruta a internet; Ollama respondió en Windows con el Wi-Fi desactivado | ~1 min (LibreChat) |
-| 3 usuarios preguntando al mismo tiempo | **⚠️ COMPLETAR** | __ s / __ s / __ s |
+| 2 usuarios (Chrome en Windows y navegador de la VM) envían *"Explicá qué es un sistema operativo en 3 oraciones"* al mismo tiempo | ✅ Ambos respondieron; empezaron a escribir casi a la vez y terminaron con poca diferencia (primero Chrome) | Primera palabra: 20–30 s en ambos · Respuesta completa: ~1 min 20 s |
 
 **Cómo se probó sin internet.** El hotspot era de un iPhone, que apaga el hotspot
 si se desactivan los datos móviles, así que se verificaron las dos partes por
@@ -422,10 +422,22 @@ Esto muestra que ningún componente del sistema necesita internet para funcionar
 internet solo hace falta una vez, para descargar las imágenes de Docker y los
 modelos.
 
-**Concurrencia:** como Ollama está configurado para atender un pedido por vez
-(`OLLAMA_NUM_PARALLEL=1`) y corre en CPU, cuando varios usuarios preguntan a la
-vez los pedidos se encolan: el primero responde normalmente y los demás esperan.
-**⚠️ COMPLETAR:** confirmar con los tiempos medidos.
+**Concurrencia.** Se esperaba que los pedidos se encolaran (uno responde y el otro
+espera), como pasa con `OLLAMA_NUM_PARALLEL=1`. Pero esa variable solo estaba
+configurada en la versión de Ollama en Docker: el Ollama instalado en Windows usa
+su configuración por defecto y **atendió los dos pedidos en paralelo**. Ambos
+usuarios vieron aparecer la respuesta casi al mismo tiempo, y cada respuesta tardó
+más que con un solo usuario (~1 min 20 s contra ~1 min), porque los dos pedidos se
+reparten los núcleos del procesador. Con más usuarios simultáneos, el tiempo de
+cada uno seguiría creciendo: esa es la principal limitación de correr el modelo
+en CPU.
+
+**Tiempo hasta la primera palabra.** Desde LibreChat, la respuesta empieza a
+aparecer recién a los 20–30 s, mientras que con `ollama run` es casi inmediata.
+La diferencia es el *prompt*: LibreChat no envía solo la pregunta, sino también
+instrucciones de sistema y el historial de la conversación. El modelo primero
+tiene que leer todo ese texto (a ~40 tokens/s en esta CPU) antes de generar la
+primera palabra (a ~7 tokens/s).
 
 ### 7.3. Consumo de recursos
 
@@ -489,8 +501,8 @@ vez los pedidos se encolan: el primero responde normalmente y los demás esperan
 - **Docker Compose** permitió que tres integrantes con máquinas distintas tengan
   el mismo sistema funcionando, y que los servicios se comuniquen por nombre en una
   red interna aislada, exponiendo hacia afuera solo el puerto necesario.
-- La principal limitación es la **concurrencia**: en CPU el modelo atiende de a un
-  usuario por vez. Para un uso real en un aula, con muchos alumnos, haría falta una
+- La principal limitación es la **concurrencia**: en CPU, varios usuarios a la vez
+  se reparten el mismo procesador y cada respuesta tarda más. Para un uso real en un aula, con muchos alumnos, haría falta una
   GPU, y ahí sí tendría sentido volver a vLLM, que está diseñado para atender muchos
   pedidos en paralelo.
 
