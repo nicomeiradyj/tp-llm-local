@@ -399,12 +399,28 @@ hacía un segundo pedido al modelo por cada conversación nueva.
 | Prueba | Resultado | Tiempo |
 |---|---|---|
 | Acceso a LibreChat desde un celular (iPhone, Safari) conectado al hotspot: registro de usuario y pregunta *"¿Qué es un sistema operativo?"* | ✅ Funcionó: se creó la cuenta y respondió correctamente | ~1 min 30 s (respuesta completa) |
-| Funcionamiento sin internet | **⚠️ COMPLETAR** | |
+| Funcionamiento sin internet (ver detalle abajo) | ✅ LibreChat respondió desde otro dispositivo con la VM sin ruta a internet; Ollama respondió en Windows con el Wi-Fi desactivado | ~1 min (LibreChat) |
 | 3 usuarios preguntando al mismo tiempo | **⚠️ COMPLETAR** | __ s / __ s / __ s |
 
-**⚠️ COMPLETAR:** describir cómo se cortó internet (datos del hotspot o
-`ip route del default` en la VM y `route delete 0.0.0.0` en Windows) y el
-resultado del `ping 8.8.8.8`.
+**Cómo se probó sin internet.** El hotspot era de un iPhone, que apaga el hotspot
+si se desactivan los datos móviles, así que se verificaron las dos partes por
+separado:
+
+1. **VM (LibreChat + MongoDB):** se borró la ruta por defecto, que es la "puerta
+   de salida" hacia internet, dejando solo la ruta a la red local:
+   ```bash
+   sudo ip route del default      # ping 8.8.8.8 -> "Network is unreachable"
+   ```
+   La VM siguió comunicándose con Windows y con los dispositivos del hotspot
+   (la ruta `172.20.10.0/28` sigue activa) y LibreChat respondió normalmente.
+   Luego se restauró con `sudo ip route add default via 172.20.10.1 dev enp0s3`.
+2. **Windows (Ollama):** con el Wi-Fi desactivado, sin ninguna conexión de red,
+   `ollama run qwen3.5:2b --think=false "Decí hola"` respondió correctamente.
+   El modelo está guardado en el disco y se ejecuta completo en el procesador.
+
+Esto muestra que ningún componente del sistema necesita internet para funcionar:
+internet solo hace falta una vez, para descargar las imágenes de Docker y los
+modelos.
 
 **Concurrencia:** como Ollama está configurado para atender un pedido por vez
 (`OLLAMA_NUM_PARALLEL=1`) y corre en CPU, cuando varios usuarios preguntan a la
@@ -437,7 +453,7 @@ vez los pedidos se encolan: el primero responde normalmente y los demás esperan
 | 9 | Error 500 de Ollama en la PC de Camaño | Ollama intentaba usar la GPU NVIDIA y fallaba | **⚠️ COMPLETAR:** cómo se resolvió |
 | 10 | Al cambiar de red, LibreChat dejó de responder (la página quedaba cargando) | Reiniciar la red con NetworkManager le quitó la IP a la interfaz bridge de Docker | Recrear la red: `docker compose down && docker compose up -d` |
 | 11 | Safari advierte "conexión no privada" | LibreChat se sirve por HTTP, sin TLS | Aceptar la advertencia; HTTPS queda como mejora |
-| 12 | En iPhone no se puede cortar internet sin apagar el hotspot | iOS desactiva el hotspot sin datos móviles | **⚠️ COMPLETAR:** cómo se hizo la prueba sin internet |
+| 12 | En iPhone no se puede cortar internet sin apagar el hotspot | iOS desactiva el hotspot sin datos móviles | Probar por separado: VM sin ruta por defecto (`ip route del default`) y Ollama en Windows con el Wi-Fi desactivado |
 | 13 | Error `[schedules]` al arrancar LibreChat | LibreChat no podía confirmar que hay una sola instancia | `SCHEDULES_SINGLE_PROCESS=true` en el `.env` |
 
 ---
