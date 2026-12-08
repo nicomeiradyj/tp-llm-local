@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Crea el .env con secretos aleatorios y las carpetas que usa LibreChat.
+
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,6 +18,5 @@ else
   echo ".env creado con secretos nuevos."
 fi
 
-# Si estas carpetas las crea Docker, quedan de root y LibreChat no puede escribir
 mkdir -p images uploads logs
 echo "Carpetas images/ uploads/ logs/ listas."
