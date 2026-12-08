@@ -58,7 +58,7 @@ Como estimación, un modelo de 2.000 millones de parámetros ocupa:
 
 | Elemento | Detalle |
 |---|---|
-| Hardware (máquina de Meira) | AMD Ryzen 7 5700U (8 núcleos), gráficos integrados Radeon, sin GPU dedicada |
+| Hardware (PC de Meira, usada en las pruebas) | AMD Ryzen 7 5700U (8 núcleos), gráficos integrados Radeon, sin GPU dedicada |
 | Virtualización | Oracle VirtualBox |
 | Sistema operativo de la VM | Lubuntu (Ubuntu 26.04.1 LTS) |
 | Recursos de la VM | 6 CPUs virtuales, 3,8 GB de RAM, 60 GB de disco, 4 GB de swap |
@@ -66,8 +66,22 @@ Como estimación, un modelo de 2.000 millones de parámetros ocupa:
 | Contenedores | Docker 29.1.3 + Docker Compose 2.40.3 |
 | Control de versiones | Git + GitHub (repositorio privado compartido) |
 
-**⚠️ COMPLETAR:** hardware y recursos de las máquinas de Camaño y Bossi (CPU, RAM,
-si tienen GPU NVIDIA).
+### 2.1. PC de la exposición
+
+Para la exposición se usará **otra PC, con más memoria RAM**, que la usada en las
+pruebas de la sección 7.
+
+| Elemento | Detalle |
+|---|---|
+| Procesador | **⚠️ COMPLETAR** |
+| RAM | **⚠️ COMPLETAR** |
+| GPU | **⚠️ COMPLETAR** |
+| Sistema operativo del host | **⚠️ COMPLETAR** |
+| Recursos asignados a la VM (CPUs, RAM, disco) | **⚠️ COMPLETAR** |
+| Versión de Ollama | **⚠️ COMPLETAR** |
+
+**⚠️ COMPLETAR:** hardware de las máquinas de Camaño y Bossi, si se usaron para
+alguna prueba.
 
 ---
 
@@ -361,6 +375,15 @@ con y sin el documento, tiempo de indexación y captura.
 
 ## 7. Pruebas y mediciones
 
+> **Todas las pruebas de esta sección se hicieron en la PC de Meira** (Ryzen 7
+> 5700U sin GPU dedicada, VM con 3,8 GB de RAM; ver sección 2). Es la máquina con
+> menos recursos del grupo, así que los tiempos y los problemas de memoria
+> reflejan el peor caso. En la exposición se usará otra PC con más RAM (sección
+> 2.1), donde se esperan respuestas más rápidas y sin cuelgues.
+>
+> **⚠️ COMPLETAR (opcional):** repetir la prueba de velocidad en la PC de la
+> exposición y agregar los resultados para comparar.
+
 ### 7.1. Velocidad del modelo
 
 Mediciones en la máquina de Meira (Ryzen 7 5700U, sin GPU), modelo `qwen3.5:2b`:
@@ -452,8 +475,8 @@ Consumo medido con `docker stats` en la VM, con el sistema en reposo:
 **El host y la VM compiten por el mismo hardware.** Ollama en Windows usa el 0 %
 de CPU en reposo, pero mientras genera una respuesta ocupa prácticamente todos
 los núcleos del procesador. Al enviar dos preguntas a la vez y abrir además el
-navegador y `docker stats` dentro de la VM, la VM dejó de responder y hubo que
-apagarla a la fuerza. Aunque VirtualBox le asigna 6 CPUs virtuales, esas CPUs son
+navegador y `docker stats` dentro de la VM, la VM de la PC de pruebas (3,8 GB de
+RAM) dejó de responder y hubo que apagarla a la fuerza. Aunque VirtualBox le asigna 6 CPUs virtuales, esas CPUs son
 los mismos núcleos físicos que está usando Ollama, y la VM tenía además poca RAM
 (3,8 GB) con el navegador abierto.
 
