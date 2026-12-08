@@ -55,18 +55,29 @@ GPU	| AMD Radeon Graphics integrada (driver 31.0.21924.4004), sin GPU dedicada |
 
 ### 4.1. Se cambió vLLM por Ollama
 
-vLLM es un motor de inferencia para modelos de lenguaje que está enfocado para producción, permite atender a varios usuarios a la vez. Ninguno de los integrantes cuenta con una GPU, una CPU y memoria RAM adecuada para utilizar vLLM y el resto de programas necesarios para el proyecto. Por lo tanto, se le propuso reemplazar el motor de inferencia por **Ollama**, un servidor de modelos que usa internamente **llama.cpp**, una implementación en C/C++ optimizada para CPU para atender a un único usuario. A diferencia de vLLM, está pensada para ejecutar modelos locales, lo cual es más pertinente para el proyecto.
+vLLM es un motor de inferencia para modelos de lenguaje que está enfocado para producción, permite atender a varios usuarios a la vez. Ninguno de los integrantes cuenta con una GPU, una CPU y memoria RAM adecuada para utilizar vLLM y el resto de programas necesarios para el proyecto. Por lo tanto, se le propuso reemplazar el motor de inferencia por **Ollama**, un servidor de modelos que usa internamente **llama.cpp**, una implementación en C/C++ optimizada para CPU. A diferencia de vLLM, está pensada para ejecutar modelos locales, lo cual es más pertinente para el proyecto.
 
 ### 4.2. Se crearon scripts en bash para automatizar la preparación del entorno para cada integrante
 
-* Instalar docker: Script que descarga docker y docker-compose, añade al usuario actual al grupo docker, y pone a correr el servicio.
-* 
+* instalar-docker.sh: Script que descarga docker y docker-compose, añade al usuario actual al grupo docker para utilizar el cliente de docker sin sudo, por último, pone a correr el servicio.
+* preparar.sh: 
 
 Se instaló Docker con Docker Compose, se creo un docker-compose.yml para descargar las imagenes necesarias y se instanciaron las imagenes para levantar la red de contenedores.
 
 ### 4.2. Se creo la red de contenedores para Docker 
 
 Se instaló Docker con Docker Compose, se creo un docker-compose.yml para descargar las imagenes necesarias.
+
+## BORRADORES
+
+Ollama (usa llama.cpp por dentro: modelos cuantizados GGUF en CPU).
+    # La URL sale de OLLAMA_URL en el .env de cada uno:
+    #   - Ollama en Windows (recomendado): http://<IP-de-Windows>:11434/v1/
+    #   - Ollama en Docker dentro de la VM: http://ollama:11434/v1/
+    
+    # Sin título automático: evita un segundo pedido al modelo por cada conversación
+      titleConvo: false
+      # Desactiva el modo "thinking" de Qwen: un "hola" pasa de ~75 s a ~3 s
 
 
 ## 3. Arquitectura
