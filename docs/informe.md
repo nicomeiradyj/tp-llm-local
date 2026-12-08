@@ -1,75 +1,73 @@
 # Asistente de IA local con RAG
 
-**Trabajo Práctico Final — Sistemas Operativos y Redes**
+**Trabajo Práctico Final — Laboratorio de Sistemas Operativos y Redes**
 
 - **Integrantes:** Camaño, Meira, Bossi
 - **Profesor:** José Luis Di Biase
 - **Fecha de entrega:** 10 de diciembre de 2026
 - **Repositorio:** https://github.com/nicomeiradyj/tp-llm-local
 
-> Las marcas **⚠️ COMPLETAR** indican datos que faltan (resultados de pruebas,
-> capturas o detalles del RAG). Borrarlas antes de entregar.
+## 1. Descripción del proyecto
 
----
+Se implemento un asistente de chat con inteligencia artificial que funcione en una red local, sin depender de servicios
+en internet. La aplicación permite que varios usuarios conversen con un modelo de lenguaje (LLM) y le hagan preguntas sobre documentos propios mediante la técnica **RAG** (*Retrieval-Augmented Generation*, generación aumentada por recuperación).
 
-## 1. Introducción y objetivo
+## 2. Relevamiento de las características de la maquina utilizada 
 
-El objetivo del trabajo es implementar un **asistente de chat con inteligencia
-artificial que funcione completamente en una red local**, sin depender de servicios
-en internet. El sistema permite que varios usuarios, desde el navegador de su
-computadora o celular, conversen con un modelo de lenguaje (LLM) y le hagan
-preguntas sobre documentos propios mediante la técnica **RAG** (*Retrieval-Augmented
-Generation*, generación aumentada por recuperación).
+**Host (máquina física)**
 
-La consigna original proponía:
-
-| Componente | Propuesta original | Implementación final |
-|---|---|---|
-| Motor de inferencia | vLLM con un modelo tipo Qwen 9B | **Ollama** (llama.cpp) con **Qwen3.5 2B** cuantizado |
-| Modelo de embeddings | bge-m3 | **bge-m3** (vía Ollama) |
-| RAG | rag-api + pgvector | **rag-api + pgvector** |
-| Aplicación de chat | LibreChat | **LibreChat** |
-
-### 1.1. Por qué se cambió vLLM por Ollama
-
-vLLM está diseñado para servir modelos en **GPU** (placas NVIDIA con CUDA). Ninguno
-de los integrantes cuenta con una GPU adecuada: trabajamos en máquinas virtuales
-Lubuntu sobre notebooks con procesadores de uso general. Se le propuso al profesor
-reemplazar el motor de inferencia, manteniendo el resto de la arquitectura, y la
-respuesta fue:
-
-> *"cambien el motor de inferencia de vllm a llama.cpp (que es lo que usa ollama)
-> [...] usen un modelo pequeño y cuantizado."*
-
-**Ollama** es un servidor de modelos que usa internamente **llama.cpp**, una
-implementación en C/C++ optimizada para CPU. Trabaja con modelos **cuantizados**
-(formato GGUF): los pesos del modelo se guardan con menos bits (por ejemplo 4 bits
-en lugar de 16), lo que reduce mucho la memoria necesaria y acelera el cálculo en
-CPU, a cambio de una pequeña pérdida de precisión.
-
-Como estimación, un modelo de 2.000 millones de parámetros ocupa:
-
-- en 16 bits: 2 × 10⁹ × 2 bytes ≈ **4 GB**
-- cuantizado a ~4 bits: 2 × 10⁹ × 0,5 bytes ≈ **1 GB** (más estructuras auxiliares)
-
----
-
-## 2. Entorno de trabajo
-
-| Elemento | Detalle |
+| Característica | Valor |
 |---|---|
-| Hardware (máquina de Meira) | AMD Ryzen 7 5700U (8 núcleos), gráficos integrados Radeon, sin GPU dedicada |
-| Virtualización | Oracle VirtualBox |
-| Sistema operativo de la VM | Lubuntu (Ubuntu 26.04.1 LTS) |
-| Recursos de la VM | 6 CPUs virtuales, 3,8 GB de RAM, 60 GB de disco, 4 GB de swap |
-| Sistema operativo del host | Windows |
-| Contenedores | Docker 29.1.3 + Docker Compose 2.40.3 |
-| Control de versiones | Git + GitHub (repositorio privado compartido) |
+Procesador | AMD Ryzen 5 7530U with Radeon Graphics (2,0 GHz base) |
+Núcleos | 6 núcleos físicos / 12 hilos |
+RAM	| 16 GB (14,8 GB utilizables) |
+SWAP	 | 10 GB |
+GPU	| AMD Radeon Graphics integrada (driver 31.0.21924.4004), sin GPU dedicada |
 
-**⚠️ COMPLETAR:** hardware y recursos de las máquinas de Camaño y Bossi (CPU, RAM,
-si tienen GPU NVIDIA).
+**Máquina virtual (VirtualBox)**
 
----
+| Característica | Valor |
+|---|---|
+| Procesador | AMD Ryzen 5 7530U with Radeon Graphics (virtualizado desde el host) |
+| Núcleos | 4 vCPU asignadas (1 hilo por núcleo) |
+| RAM | 7,8 GB asignados |
+| SWAP | 3,7 GB (archivo /swap.img) |
+| GPU | Sin GPU: adaptador de video virtual VMware SVGA II |
+| Disco | 50 GB (ampliado desde 25 GB) |
+
+## 3. Relevamiento del sistema operativo y software utilizado y/o necesario.
+
+| Componente | Versión | Función | Dónde corre |
+|---|---|---|---|
+| **Ubuntu** | 26.04.1 LTS, 64 bits (kernel Linux 7.0.0-44-generic) |
+| **Windows** | Microsoft Windows 11 Pro, 64 bits (versión 10.0.26200, build 26200 / 25H2) |
+| **Virtualización de dependencias** | Docker 29.1.3 + Docker Compose 2.40.3 |
+| **Control de versiones** | Git + GitHub |
+| **LibreChat** | v0.8.9 | Aplicación web de chat con interfaz, usuarios, historial, carga de archivos | Contenedor Docker en la VM |
+| **MongoDB** | 8.0.20 | Base de datos de LibreChat para guardar usuarios, conversaciones, configuración | Contenedor Docker en la VM |
+| **Ollama** | — | Servidor de modelos: ejecuta el LLM y el modelo de embeddings | Windows (host), nativo |
+| **Qwen3.5 2B** | — | Modelo de lenguaje que genera las respuestas | Dentro de Ollama |
+| **bge-m3** | — | Modelo de embeddings: convierte texto en vectores numéricos | Dentro de Ollama |
+| **rag-api** | — | Procesa documentos, genera embeddings y busca fragmentos relevantes | Contenedor Docker en la VM |
+| **pgvector** | 0.8.0 (PostgreSQL 15) | Plugin que guarda y busca vectores por similitud | Contenedor Docker en la VM |
+
+## 4. Instructivo de lo ocurrido
+
+### 4.1. Se cambió vLLM por Ollama
+
+vLLM es un motor de inferencia para modelos de lenguaje que está enfocado para producción, permite atender a varios usuarios a la vez. Ninguno de los integrantes cuenta con una GPU, una CPU y memoria RAM adecuada para utilizar vLLM y el resto de programas necesarios para el proyecto. Por lo tanto, se le propuso reemplazar el motor de inferencia por **Ollama**, un servidor de modelos que usa internamente **llama.cpp**, una implementación en C/C++ optimizada para CPU para atender a un único usuario. A diferencia de vLLM, está pensada para ejecutar modelos locales, lo cual es más pertinente para el proyecto.
+
+### 4.2. Se crearon scripts en bash para automatizar la preparación del entorno para cada integrante
+
+* Instalar docker: Script que descarga docker y docker-compose, añade al usuario actual al grupo docker, y pone a correr el servicio.
+* 
+
+Se instaló Docker con Docker Compose, se creo un docker-compose.yml para descargar las imagenes necesarias y se instanciaron las imagenes para levantar la red de contenedores.
+
+### 4.2. Se creo la red de contenedores para Docker 
+
+Se instaló Docker con Docker Compose, se creo un docker-compose.yml para descargar las imagenes necesarias.
+
 
 ## 3. Arquitectura
 
@@ -96,7 +94,7 @@ si tienen GPU NVIDIA).
   │  navegadores ├──────────────┐
   └──────────────┘              │
                                 ▼
- ┌──────────────── VM Lubuntu (modo puente) ────────────────┐      ┌──── Windows (host) ────┐
+ ┌──────────────── VM Ubuntu (modo puente) ────────────────┐      ┌──── Windows (host) ────┐
  │                                                           │      │                        │
  │   ┌───────────┐     ┌──────────────┐                      │      │   Ollama :11434        │
  │   │ librechat ├────▶│ chat-mongodb │                      │      │   ├─ qwen3.5:2b (chat) │
