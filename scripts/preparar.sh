@@ -14,6 +14,7 @@ else
     -e "s/^CREDS_IV=.*/CREDS_IV=$(openssl rand -hex 16)/" \
     -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" \
     -e "s/^JWT_REFRESH_SECRET=.*/JWT_REFRESH_SECRET=$(openssl rand -hex 32)/" \
+    -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
     .env
   echo ".env creado con secretos nuevos."
 fi

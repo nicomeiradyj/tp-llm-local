@@ -1,5 +1,6 @@
 # Secretos
 .env
+.env.bak*
 
 # Datos generados por los contenedores
 images/
