@@ -2,6 +2,9 @@
 .env
 .env.bak*
 
+# Configuración del editor (JetBrains)
+.idea/
+
 # Datos generados por los contenedores
 images/
 uploads/

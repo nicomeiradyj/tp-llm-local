@@ -4,33 +4,41 @@ Chat web ([LibreChat](https://www.librechat.ai/)) conectado a un modelo de lengu
 que corre en la propia máquina, con RAG ([rag-api](https://github.com/LibreChat-AI/rag-api)
 + pgvector) como segunda etapa.
 
-## Arquitectura (fase 1)
+## Arquitectura
 
 ```
- ┌──────────── VM Lubuntu (modo puente) ────────────┐        ┌──── Windows (host) ────┐
- │  Navegador ─HTTP :3080─▶ librechat (Node.js)     │        │                        │
- │                              │        │          │        │   Ollama :11434        │
- │                     chat-mongodb      └──────────┼─ LAN ─▶│   qwen3.5:2b (CPU)     │
- │              (usuarios, conversaciones)          │        │                        │
- └──────────────────────────────────────────────────┘        └────────────────────────┘
+ ┌──────────────── VM Lubuntu (modo puente) ─────────────────┐       ┌──── Windows (host) ────┐
+ │  Navegador ─HTTP :3080─▶ librechat (Node.js) ─────────────┼─ LAN ▶│   Ollama :11434        │
+ │                           │            │                  │       │   qwen3.5:2b  (chat)   │
+ │                     chat-mongodb    rag_api :8000 ────────┼─ LAN ▶│   bge-m3 (embeddings)  │
+ │             (usuarios, conversaciones)  │                 │       │                        │
+ │                                      vectordb             │       └────────────────────────┘
+ │                                  (pgvector, vectores)     │
+ └───────────────────────────────────────────────────────────┘
 ```
 
-LibreChat y MongoDB corren en contenedores Docker dentro de la VM, sobre una red
-interna que crea Docker Compose (se encuentran por nombre gracias al DNS de Docker).
-Hacia afuera solo se publica el puerto 3080 (LibreChat).
+LibreChat, MongoDB, rag-api y pgvector corren en contenedores Docker dentro de la VM,
+sobre una red interna que crea Docker Compose (se encuentran por nombre gracias al
+DNS de Docker). Hacia afuera solo se publica el puerto 3080 (LibreChat).
+
+Cuando se sube un archivo al chat, LibreChat se lo pasa a `rag_api`, que lo parte en
+fragmentos, le pide a Ollama los embeddings con `bge-m3` y los guarda en `vectordb`.
+Al preguntar, `rag_api` busca los fragmentos más parecidos y LibreChat los agrega al
+contexto del modelo.
 
 Ollama corre **directo en Windows** porque dentro de la VM era demasiado lento
-(ver [docs/ollama-windows.md](docs/ollama-windows.md)). LibreChat le habla por la
-red local usando la URL de `OLLAMA_URL` en el `.env`. Como alternativa, Ollama
+(ver el [instructivo de utilización](docs/Instructivo%20de%20utilizacion.pdf)). LibreChat le habla por la
+red local usando la URL de `OLLAMA_URL` en el `.env` (y `rag_api`, la de
+`OLLAMA_BASE_URL`). Como alternativa, Ollama
 también puede correr en Docker dentro de la VM con el perfil `ollama-docker`.
 
 ## Etapas
 
 | Fase | Qué se agrega | Estado |
 |---|---|---|
-| 1 | LibreChat + MongoDB + Ollama con `qwen3.5:2b` | en curso |
-| 2 | rag-api + pgvector + embeddings `bge-m3` (vía Ollama) | pendiente |
-| 3 | Red: VM en modo puente, acceso desde celulares por hotspot, sin internet | pendiente |
+| 1 | LibreChat + MongoDB + Ollama con `qwen3.5:2b` | lista |
+| 2 | rag-api + pgvector + embeddings `bge-m3` (vía Ollama) | lista |
+| 3 | Red: VM en modo puente, acceso desde celulares por hotspot, sin internet | lista |
 
 > Motor de inferencia acordado con el profesor: Ollama (llama.cpp) con modelo
 > pequeño y cuantizado en CPU, en lugar de vLLM (que requiere GPU).
@@ -39,11 +47,19 @@ también puede correr en Docker dentro de la VM con el perfil `ollama-docker`.
 
 - Lubuntu / Ubuntu con al menos **6 GB de RAM** (recomendado 8 GB) y **25 GB libres**.
 - Sin GPU: el modelo corre en CPU, por eso usamos `qwen3.5:2b` (cuantizado, ~1,5–2 GB de RAM).
+- El RAG suma `bge-m3` en Ollama (~1,2 GB) y dos contenedores más en la VM
+  (`rag_api` y `vectordb`). Con Ollama en Windows, esa RAM la pone Windows; con
+  Ollama en Docker, la pone la VM, y ahí conviene tener los 8 GB.
 
 ## Puesta en marcha
 
-1. **En Windows**: instalar Ollama y bajar el modelo siguiendo
-   [docs/ollama-windows.md](docs/ollama-windows.md).
+1. **En Windows**: instalar Ollama y bajar los dos modelos (detalle en el
+   [instructivo de utilización](docs/Instructivo%20de%20utilizacion.pdf)):
+
+   ```powershell
+   ollama pull qwen3.5:2b   # modelo de chat
+   ollama pull bge-m3       # modelo de embeddings para el RAG
+   ```
 2. **En la VM**:
 
 ```bash
@@ -53,19 +69,22 @@ también puede correr en Docker dentro de la VM con el perfil `ollama-docker`.
 # Generar .env con secretos y crear carpetas
 ./scripts/preparar.sh
 
-# Poner la IP de Windows en el .env:  OLLAMA_URL=http://<IP-de-Windows>:11434/v1/
+# Poner la IP de Windows en el .env, en las DOS variables:
+#   OLLAMA_URL=http://<IP-de-Windows>:11434/v1/      (chat, con /v1/)
+#   OLLAMA_BASE_URL=http://<IP-de-Windows>:11434     (embeddings del RAG, sin /v1)
 nano .env
 
 # Probar el modelo directo (sin LibreChat)
 ./scripts/probar-modelo.sh
 
-# Levantar LibreChat + MongoDB
+# Levantar LibreChat + MongoDB + rag-api + pgvector
 docker compose up -d
 ```
 
-> Alternativa sin Windows (más lenta): dejar `OLLAMA_URL=http://ollama:11434/v1/`,
-> levantar con `docker compose --profile ollama-docker up -d` y bajar el modelo con
-> `./scripts/descargar-modelo.sh`.
+> Alternativa sin Windows (más lenta): dejar `OLLAMA_URL=http://ollama:11434/v1/` y
+> `OLLAMA_BASE_URL=http://ollama:11434`, levantar con
+> `docker compose --profile ollama-docker up -d` y bajar los dos modelos con
+> `./scripts/descargar-modelo.sh` y `./scripts/descargar-modelo.sh bge-m3`.
 
 Después abrir <http://localhost:3080>, crear una cuenta (el primer usuario queda
 como admin) y elegir **Modelo local → qwen3.5:2b**.
@@ -75,6 +94,7 @@ como admin) y elegir **Modelo local → qwen3.5:2b**.
 ```bash
 docker compose ps                 # estado de los contenedores
 docker compose logs -f api        # logs de LibreChat
+docker compose logs -f rag_api    # logs del RAG (errores al subir archivos)
 docker stats                      # consumo de CPU/RAM por contenedor
 docker compose restart api        # aplicar cambios de .env o librechat.yaml
 docker compose stop               # frenar todo al terminar (libera la RAM)
